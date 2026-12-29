@@ -6,18 +6,6 @@ import { criarCobrancaPix } from "@/lib/asaas";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-/** DEBUG TEMPORÁRIO — mostra só o começo da chave + a URL (sem expor o segredo). */
-export async function GET() {
-  const k = process.env.ASAAS_API_KEY || "";
-  return Response.json({
-    base: process.env.ASAAS_BASE_URL ?? null,
-    keyPrefix: k.slice(0, 12),
-    keyLen: k.length,
-    keyQuoted: /^["']/.test(k) || /["']$/.test(k),
-    keySpace: /^\s|\s$/.test(k),
-  });
-}
-
 /** POST /api/pagamento/pix — gera a cobrança Pix (Asaas) do pedido. Body: { pedidoId } */
 export async function POST(req: Request) {
   const session = await getServerSession(authOptions);
