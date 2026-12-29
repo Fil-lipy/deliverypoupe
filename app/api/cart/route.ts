@@ -6,6 +6,7 @@ import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { recalculateCart } from '@/lib/cart-utils';
 import { getProductById, mapProductToAPI } from '@/lib/supabase-db';
+import { a7CatalogAtivo, getA7ProductById, getA7ProductsByIds } from '@/lib/a7-catalog';
 
 export async function GET() {
   try {
@@ -28,11 +29,14 @@ export async function GET() {
     const productIds = cart.items.map((i: any) => parseInt(i.productId, 10)).filter((n: number) => !isNaN(n));
     let productMap: Record<string, any> = {};
     if (productIds.length > 0) {
-      const { getProductsByIds } = await import('@/lib/supabase-db');
-      const products = await getProductsByIds(productIds);
-      products.forEach(p => {
-        productMap[String(p.id)] = mapProductToAPI(p);
-      });
+      if (a7CatalogAtivo()) {
+        const prods = await getA7ProductsByIds(productIds);
+        prods.forEach(p => { productMap[p.id] = p; });
+      } else {
+        const { getProductsByIds } = await import('@/lib/supabase-db');
+        const products = await getProductsByIds(productIds);
+        products.forEach(p => { productMap[String(p.id)] = mapProductToAPI(p); });
+      }
     }
 
     return NextResponse.json({
@@ -92,10 +96,15 @@ export async function POST(req: NextRequest) {
     const numericId = parseInt(productId, 10);
     if (isNaN(numericId)) return NextResponse.json({ error: 'ID inválido.' }, { status: 400 });
 
-    const product = await getProductById(numericId);
-    if (!product) return NextResponse.json({ error: 'Produto não encontrado.' }, { status: 404 });
+    let mapped: any;
+    if (a7CatalogAtivo()) {
+      mapped = await getA7ProductById(numericId);
+    } else {
+      const product = await getProductById(numericId);
+      mapped = product ? mapProductToAPI(product) : null;
+    }
+    if (!mapped) return NextResponse.json({ error: 'Produto não encontrado.' }, { status: 404 });
 
-    const mapped = mapProductToAPI(product);
     const unitPrice = mapped.promoPrice ?? mapped.price;
 
     // Find or create active cart

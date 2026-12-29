@@ -2,12 +2,21 @@ export const dynamic = 'force-dynamic';
 
 import { NextRequest, NextResponse } from 'next/server';
 import { getProductById, mapProductDetail, mapProductToAPI, queryProducts } from '@/lib/supabase-db';
+import { a7CatalogAtivo, getA7ProductById, queryA7Products } from '@/lib/a7-catalog';
 
 export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
   try {
     const numericId = parseInt(params.id, 10);
     if (isNaN(numericId)) {
       return NextResponse.json({ error: 'Produto não encontrado.' }, { status: 404 });
+    }
+
+    if (a7CatalogAtivo()) {
+      const mapped = await getA7ProductById(numericId);
+      if (!mapped) return NextResponse.json({ error: 'Produto não encontrado.' }, { status: 404 });
+      const { products: related } = await queryA7Products({ categoryId: mapped.category.slug || undefined, limit: 8 });
+      const relatedProducts = related.filter((r) => r.id !== mapped.id).slice(0, 6);
+      return NextResponse.json({ ...mapped, descriptionHtml: '', relatedProducts });
     }
 
     const product = await getProductById(numericId);

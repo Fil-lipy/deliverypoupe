@@ -39,7 +39,7 @@ export default function CheckoutPagarPage() {
     ]).then(([cart, acc]) => {
       const rawItens: any[] = cart?.items ?? [];
       setItens(rawItens.map((i: any) => ({
-        ean: String(i?.product?.ean ?? i?.ean ?? ''),
+        ean: String(i?.product?.barcode ?? i?.product?.ean ?? i?.ean ?? ''),
         nome: i?.productName ?? i?.product?.name ?? 'Item',
         preco: Number(i?.unitPrice ?? i?.product?.price ?? 0),
         qty: Number(i?.quantity ?? 1),

@@ -2,9 +2,13 @@ export const dynamic = 'force-dynamic';
 
 import { NextResponse } from 'next/server';
 import { getCategories, getSubcategories, getCatalogCounts } from '@/lib/supabase-db';
+import { a7CatalogAtivo, getA7Categories } from '@/lib/a7-catalog';
 
 export async function GET() {
   try {
+    if (a7CatalogAtivo()) {
+      return NextResponse.json(await getA7Categories());
+    }
     const [cats, counts] = await Promise.all([getCategories(), getCatalogCounts()]);
     const categories = cats.map((c) => {
       // Mantém apenas subcategorias com ao menos 1 produto; e, dentro delas, apenas os detalhes com produto.

@@ -2,6 +2,7 @@ export const dynamic = 'force-dynamic';
 
 import { NextRequest, NextResponse } from 'next/server';
 import { queryProducts, mapProductToAPI } from '@/lib/supabase-db';
+import { a7CatalogAtivo, queryA7Products } from '@/lib/a7-catalog';
 
 export async function GET(req: NextRequest) {
   try {
@@ -14,6 +15,12 @@ export async function GET(req: NextRequest) {
     const page = parseInt(url.searchParams.get('page') ?? '1', 10);
     const limit = parseInt(url.searchParams.get('limit') ?? '40', 10);
     const sort = url.searchParams.get('sort') ?? 'relevance';
+
+    // Catálogo dos dados da integração A7 (quando CATALOG_SOURCE=a7)
+    if (a7CatalogAtivo()) {
+      const { products, total } = await queryA7Products({ q: q || undefined, categoryId: categoryId || undefined, promo, sort, page, limit });
+      return NextResponse.json({ products, total, page, totalPages: Math.ceil(total / limit) });
+    }
 
     const { products, total } = await queryProducts({
       q: q || undefined,
