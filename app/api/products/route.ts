@@ -43,13 +43,6 @@ export async function GET(req: NextRequest) {
     });
   } catch (error: any) {
     console.error('Products error:', error);
-    const used = process.env.A7_DATABASE_URL || process.env.DATABASE_URL || '';
-    const diag = {
-      catalog_source: process.env.CATALOG_SOURCE ?? null,
-      a7_schema: process.env.A7_SCHEMA ?? null,
-      hasA7Url: !!process.env.A7_DATABASE_URL,
-      dbTarget: used ? used.replace(/\/\/[^@]*@/, '//***@').split('?')[0] : '(vazio)',
-    };
-    return NextResponse.json({ error: 'Erro ao buscar produtos.', debug: String(error?.message ?? error), code: error?.code ?? null, diag }, { status: 500 });
+    return NextResponse.json({ error: 'Erro ao buscar produtos.' }, { status: 500 });
   }
 }
