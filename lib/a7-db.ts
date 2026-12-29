@@ -117,8 +117,9 @@ export async function enviarPedidoAoA7(
     if (jaPessoa.rowCount === 0) {
       await client.query(
         `insert into ${q("in_pessoa")}
-           (i_codigointegracao, io_statusintegracao, i_tipo, i_nome, i_cpf, i_sexo, i_celular)
-         values ($1,'N','F',$2,$3,'N',$4)`,
+           (i_codigointegracao, io_statusintegracao, di_statusintegracao, i_tipo, di_tipo,
+            i_nome, di_nome, i_cpf, di_cpf, i_sexo, di_sexo, i_celular, di_celular)
+         values ($1,'N',now(),'F',now(),$2,now(),$3,now(),'N',now(),$4,now())`,
         [pessoaRef, p.cliente_nome || "Cliente", cpf || null, soDigitos(p.cliente_celular) || null],
       );
     }
@@ -126,10 +127,10 @@ export async function enviarPedidoAoA7(
     // 2) Pedido (orçamento) — retirada, já pago, A7 emite a NFC-e.
     await client.query(
       `insert into ${q("in_pedido")}
-         (i_codigointegracao, i_codigopessoaintegracao, io_statusintegracao,
+         (i_codigointegracao, i_codigopessoaintegracao, io_statusintegracao, di_statusintegracao,
           i_statuspedido, i_valortotal, i_dataemissaopedido, i_formapagamento,
           i_retiradaloja, i_pagamentoadiantadoentrega, i_vendafinalizadaexternamente)
-       values ($1,$2,'N','B',$3, now(), $4, true, true, false)`,
+       values ($1,$2,'N',now(),'B',$3, now(), $4, true, true, false)`,
       [pedidoId, pessoaRef, total.toFixed(4), p.pagamento_metodo === "CARTAO" ? "Cartão" : "Pix"],
     );
 
