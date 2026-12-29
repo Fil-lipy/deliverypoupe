@@ -43,12 +43,6 @@ export async function GET(req: NextRequest) {
     });
   } catch (error: any) {
     console.error('Products error:', error);
-    let parsed: any = null;
-    try {
-      const { parse } = require('pg-connection-string');
-      const p = parse(process.env.A7_DATABASE_URL || '');
-      parsed = { user: p.user ?? null, host: p.host ?? null, port: p.port ?? null, database: p.database ?? null, hasPassword: !!p.password };
-    } catch (e: any) { parsed = { parseError: String(e?.message ?? e) }; }
-    return NextResponse.json({ error: 'Erro ao buscar produtos.', debug: String(error?.message ?? error), code: error?.code ?? null, parsed }, { status: 500 });
+    return NextResponse.json({ error: 'Erro ao buscar produtos.' }, { status: 500 });
   }
 }

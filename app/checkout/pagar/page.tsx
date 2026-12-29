@@ -31,12 +31,15 @@ export default function CheckoutPagarPage() {
   const [pix, setPix] = useState<{ copiaECola: string; qr: string } | null>(null);
   const [pedido, setPedido] = useState<{ id: string; ref: string; codigo_retirada: string } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const [loja, setLoja] = useState<{ nome: string; endereco: string }>({ nome: 'Poupefarma União', endereco: 'Parauapebas/PA' });
 
   useEffect(() => {
     Promise.all([
       fetch('/api/cart').then((r) => r.json()).catch(() => null),
       fetch('/api/account').then((r) => r.json()).catch(() => null),
-    ]).then(([cart, acc]) => {
+      fetch('/api/settings/public').then((r) => r.json()).catch(() => null),
+    ]).then(([cart, acc, cfg]) => {
+      if (cfg?.store_name) setLoja({ nome: cfg.store_name, endereco: cfg.store_address ?? '' });
       const rawItens: any[] = cart?.items ?? [];
       setItens(rawItens.map((i: any) => ({
         ean: String(i?.product?.barcode ?? i?.product?.ean ?? i?.ean ?? ''),
@@ -124,8 +127,8 @@ export default function CheckoutPagarPage() {
         {fase === 'revisao' && (
           <div className="space-y-4">
             <div className="rounded-xl border border-gray-200 bg-[#F8F8F8] p-4 text-sm">
-              <b>Retirada:</b> Loja 03 — Poupefarma União<br />
-              <span className="text-[#666666]">Av. União, 1200 · Parauapebas/PA</span>
+              <b>Retirada:</b> {loja.nome}<br />
+              <span className="text-[#666666]">{loja.endereco}</span>
             </div>
 
             <div className="space-y-1 text-sm">
