@@ -108,7 +108,10 @@ export async function enviarPedidoAoA7(
     return { ok: false, motivo: "nenhum item mapeado em out_embalagem", faltandoEmbalagem: faltando };
 
   const cpf = soDigitos(p.cliente_cpf);
-  const pessoaRef = p.cliente_ref || `pf-${pedidoId}`;
+  // Identificador da pessoa na integração = CPF (unifica a pessoa no ERP: balcão + delivery + LP).
+  // Fallback para o id do cadastro do delivery só quando faltar CPF (não deve ocorrer: CPF é
+  // obrigatório no checkout), e por fim um código único do pedido.
+  const pessoaRef = cpf || p.cliente_ref || `pf-${pedidoId}`;
   const total = linhas.reduce((s, l) => s + l.total, 0);
 
   const client = await pool.connect();
