@@ -2,7 +2,7 @@ export const dynamic = 'force-dynamic';
 
 import { NextRequest, NextResponse } from 'next/server';
 import { getProductById, mapProductDetail, mapProductToAPI, queryProducts } from '@/lib/supabase-db';
-import { a7CatalogAtivo, getA7ProductById, queryA7Products } from '@/lib/a7-catalog';
+import { a7CatalogAtivo, a7OverlayAtivo, overlayA7Live, getA7ProductById, queryA7Products } from '@/lib/a7-catalog';
 
 export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
   try {
@@ -35,6 +35,9 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
       .filter(r => r.id !== product.id)
       .slice(0, 6)
       .map(mapProductToAPI);
+
+    // Modo híbrido: estoque/preço ao vivo do A7 por EAN.
+    if (a7OverlayAtivo()) { await overlayA7Live([mapped]); await overlayA7Live(relatedMapped); }
 
     return NextResponse.json({ ...mapped, relatedProducts: relatedMapped });
   } catch (error: any) {

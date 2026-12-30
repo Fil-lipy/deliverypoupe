@@ -18,6 +18,12 @@ export function a7CatalogAtivo() {
   return process.env.CATALOG_SOURCE === 'a7';
 }
 
+// Modo HÍBRIDO: catálogo/categorias vêm do Hub antigo (cached_products + taxonomia),
+// e o A7 entra só com estoque/preço AO VIVO por EAN. Produto sem dado no A7 = indisponível.
+export function a7OverlayAtivo() {
+  return process.env.CATALOG_SOURCE === 'hybrid';
+}
+
 declare global {
   var _a7CatalogPool: Pool | undefined;
 }
@@ -148,6 +154,52 @@ export async function getA7ProductByEan(ean: string): Promise<ApiProduct | null>
   const r = await db().query(
     `select * from ${T} where o_codigobarras = $1 and ${BASE_WHERE} order by o_estoque desc limit 1`, [ean]);
   return r.rows[0] ? mapRow(r.rows[0]) : null;
+}
+
+export interface A7Live { stock: number; price: number; promoPrice: number | null }
+
+/** Estoque/preço AO VIVO do A7 para uma lista de EANs (modo híbrido). Pega a embalagem de maior estoque. */
+export async function a7LiveByEans(eans: (string | null | undefined)[]): Promise<Map<string, A7Live>> {
+  const clean = Array.from(new Set(eans.filter(Boolean).map((e) => String(e))));
+  const map = new Map<string, A7Live>();
+  if (clean.length === 0) return map;
+  const r = await db().query(
+    `select o_codigobarras as ean, o_estoque, o_precovenda, o_precopromocional,
+            o_inicioprecopromocional, o_fimprecopromocional
+       from ${T} where o_inativa = false and o_codigobarras = any($1::text[])`,
+    [clean],
+  );
+  const now = Date.now();
+  for (const row of r.rows) {
+    const ean = String(row.ean);
+    const stock = Number(row.o_estoque ?? 0);
+    const price = Number(row.o_precovenda ?? 0);
+    const promoRaw = row.o_precopromocional != null ? Number(row.o_precopromocional) : null;
+    const promoOk =
+      promoRaw != null && promoRaw > 0 && promoRaw < price &&
+      (!row.o_inicioprecopromocional || new Date(row.o_inicioprecopromocional).getTime() <= now) &&
+      (!row.o_fimprecopromocional || new Date(row.o_fimprecopromocional).getTime() >= now);
+    const prev = map.get(ean);
+    if (!prev || stock > prev.stock) map.set(ean, { stock, price, promoPrice: promoOk ? promoRaw : null });
+  }
+  return map;
+}
+
+/**
+ * Sobrepõe estoque/preço do A7 (por EAN) numa lista de produtos já no shape do app.
+ * Sem correspondência no A7 → estoque 0 (indisponível). Muta e retorna a mesma lista.
+ */
+export async function overlayA7Live<
+  T extends { barcode?: string | null; price?: number; promoPrice?: number | null; stock?: number },
+>(items: T[]): Promise<T[]> {
+  if (items.length === 0) return items;
+  const live = await a7LiveByEans(items.map((i) => i.barcode));
+  for (const it of items) {
+    const l = it.barcode ? live.get(String(it.barcode)) : undefined;
+    if (l) { it.stock = l.stock; it.price = l.price; it.promoPrice = l.promoPrice; }
+    else { it.stock = 0; it.promoPrice = null; } // sem dado no A7 → indisponível
+  }
+  return items;
 }
 
 export async function getA7Categories() {

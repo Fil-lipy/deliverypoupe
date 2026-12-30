@@ -6,7 +6,7 @@ import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { recalculateCart } from '@/lib/cart-utils';
 import { getProductById, mapProductToAPI } from '@/lib/supabase-db';
-import { a7CatalogAtivo, getA7ProductById, getA7ProductsByIds } from '@/lib/a7-catalog';
+import { a7CatalogAtivo, a7OverlayAtivo, overlayA7Live, getA7ProductById, getA7ProductsByIds } from '@/lib/a7-catalog';
 
 export async function GET() {
   try {
@@ -36,6 +36,8 @@ export async function GET() {
         const { getProductsByIds } = await import('@/lib/supabase-db');
         const products = await getProductsByIds(productIds);
         products.forEach(p => { productMap[String(p.id)] = mapProductToAPI(p); });
+        // Modo híbrido: estoque/preço ao vivo do A7 por EAN.
+        if (a7OverlayAtivo()) await overlayA7Live(Object.values(productMap));
       }
     }
 
@@ -102,8 +104,13 @@ export async function POST(req: NextRequest) {
     } else {
       const product = await getProductById(numericId);
       mapped = product ? mapProductToAPI(product) : null;
+      // Modo híbrido: preço/estoque ao vivo do A7 por EAN.
+      if (mapped && a7OverlayAtivo()) await overlayA7Live([mapped]);
     }
     if (!mapped) return NextResponse.json({ error: 'Produto não encontrado.' }, { status: 404 });
+    if (a7OverlayAtivo() && Number(mapped.stock ?? 0) <= 0) {
+      return NextResponse.json({ error: 'Produto indisponível no momento.' }, { status: 409 });
+    }
 
     const unitPrice = mapped.promoPrice ?? mapped.price;
 

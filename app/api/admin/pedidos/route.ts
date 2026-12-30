@@ -8,7 +8,7 @@ import {
 } from "@/lib/orders-db";
 import { estornar } from "@/lib/asaas";
 import { a7Habilitado, enviarPedidoAoA7, cancelarPedidoNoA7 } from "@/lib/a7-db";
-import { a7CatalogAtivo, getA7ProductByEan } from "@/lib/a7-catalog";
+import { a7CatalogAtivo, a7OverlayAtivo, getA7ProductByEan } from "@/lib/a7-catalog";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -87,7 +87,7 @@ export async function PATCH(req: Request) {
     if (!item) return Response.json({ erro: "item não encontrado" }, { status: 404 });
     if (item.pedido_status !== "em_separacao") return Response.json({ erro: "pedido não está em separação" }, { status: 400 });
     if (item.status === "cancelado") return Response.json({ erro: "item já teve ruptura" }, { status: 400 });
-    if (!a7CatalogAtivo()) return Response.json({ erro: "Troca de SKU disponível apenas com o catálogo A7." }, { status: 400 });
+    if (!a7CatalogAtivo() && !a7OverlayAtivo()) return Response.json({ erro: "Troca de SKU disponível apenas com dados do A7." }, { status: 400 });
     const novo = await getA7ProductByEan(String(body.ean || ""));
     if (!novo || !novo.barcode) return Response.json({ erro: "Produto de troca não encontrado ou sem estoque." }, { status: 400 });
     const novoPreco = Number(novo.promoPrice ?? novo.price);

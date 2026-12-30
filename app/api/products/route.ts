@@ -2,7 +2,7 @@ export const dynamic = 'force-dynamic';
 
 import { NextRequest, NextResponse } from 'next/server';
 import { queryProducts, mapProductToAPI } from '@/lib/supabase-db';
-import { a7CatalogAtivo, queryA7Products } from '@/lib/a7-catalog';
+import { a7CatalogAtivo, a7OverlayAtivo, overlayA7Live, queryA7Products } from '@/lib/a7-catalog';
 
 export async function GET(req: NextRequest) {
   try {
@@ -34,6 +34,8 @@ export async function GET(req: NextRequest) {
     });
 
     const serialized = products.map(mapProductToAPI);
+    // Modo híbrido: estoque/preço ao vivo do A7 por EAN (sem A7 = indisponível).
+    if (a7OverlayAtivo()) await overlayA7Live(serialized);
 
     return NextResponse.json({
       products: serialized,

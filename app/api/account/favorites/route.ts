@@ -5,6 +5,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { getProductsByIds, mapProductToAPI } from '@/lib/supabase-db';
+import { a7OverlayAtivo, overlayA7Live } from '@/lib/a7-catalog';
 
 export async function GET() {
   try {
@@ -18,6 +19,7 @@ export async function GET() {
     if (numericIds.length > 0) {
       const rows = await getProductsByIds(numericIds);
       const mapped = rows.map(mapProductToAPI);
+      if (a7OverlayAtivo()) await overlayA7Live(mapped);
       // preserve favorite order (most recent first)
       products = ids.map((id) => mapped.find((m) => m.id === id)).filter(Boolean);
     }

@@ -40,7 +40,7 @@ export async function supabaseQuery(text: string, params?: any[]) {
 
 // ----- LOJA 04 (Poupefarma Rio Verde) -----
 // Unidade de negócio (ERP) usada para estoque/preço do catálogo do delivery.
-export const LOJA_ATIVA_UNIDADE_ID = 91474;
+export const LOJA_ATIVA_UNIDADE_ID = 91473; // loja 03 (Poupefarma União) — piloto do delivery
 
 // ----- Catálogo ecommerce (categorias / nomes / descrições do arquivo BC - Poupe Farma) -----
 // As classificações internas do Supabase (campo `classe`) NÃO são as categorias de ecommerce.
