@@ -69,7 +69,7 @@ export async function enviarPedidoAoA7(
   const p = pr.rows[0];
   if (!p) return { ok: false, motivo: "pedido não encontrado" };
   if (p.a7_enviado) return { ok: true, motivo: "já enviado" };
-  if (p.pagamento_status !== "confirmado")
+  if (p.pagamento_status !== "confirmado" && p.pagamento_status !== "parcial_estornado")
     return { ok: false, motivo: "pedido ainda não pago" };
 
   const itr = await pool.query(
@@ -77,8 +77,14 @@ export async function enviarPedidoAoA7(
        from public.delivery_pedido_itens where pedido_id = $1`,
     [pedidoId],
   );
-  // Só o que pode ser dispensado: sem receita, ou receita aprovada. Reprovado fica de fora.
-  const itens = itr.rows.filter((i) => !i.exige_receita || i.status === "aprovado");
+  // Só o que de fato será cobrado/dispensado. Fica de fora: cancelado por ruptura,
+  // receita reprovada, e receita ainda não aprovada.
+  const itens = itr.rows.filter(
+    (i) =>
+      i.status !== "cancelado" &&
+      i.status !== "reprovado" &&
+      (!i.exige_receita || i.status === "aprovado"),
+  );
   if (itens.length === 0) return { ok: false, motivo: "nenhum item liberado para o A7" };
 
   // Resolve a embalagem (EAN → o_id) de cada item antes de abrir a transação.
@@ -211,6 +217,28 @@ export async function importarNotasFiscaisA7(): Promise<number> {
     }
   }
   return n;
+}
+
+/**
+ * Cancela no A7 um orçamento já enviado (i_statuspedido='C').
+ * Reseta a flag de integração para o A7 reprocessar como cancelamento.
+ * Best-effort: se o A7 não reprocessar, o balconista cancela o orçamento no PDV.
+ */
+export async function cancelarPedidoNoA7(
+  pedidoId: string,
+): Promise<{ ok: boolean; motivo?: string }> {
+  if (!a7Habilitado()) return { ok: false, motivo: "A7 desabilitado" };
+  try {
+    const r = await db().query(
+      `update ${q("in_pedido")}
+          set i_statuspedido = 'C', io_statusintegracao = 'N', di_statusintegracao = now()
+        where i_codigointegracao = $1`,
+      [pedidoId],
+    );
+    return { ok: (r.rowCount ?? 0) > 0, motivo: r.rowCount ? undefined : "pedido não existia no A7" };
+  } catch (e: any) {
+    return { ok: false, motivo: String(e?.message ?? e) };
+  }
 }
 
 /** Lê o retorno do orçamento (o_idorcamento/o_codigoorcamento) para um pedido já enviado. */

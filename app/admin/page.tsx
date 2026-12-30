@@ -1,6 +1,9 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { useSession } from 'next-auth/react';
+import { useRouter } from 'next/navigation';
+import { canAccess } from '@/lib/permissions';
 import { LoadingSpinner } from '@/components/loading-spinner';
 import { formatBRL } from '@/components/price-display';
 import { ShoppingCart, Send, TrendingUp, DollarSign, BarChart3, Package, UserPlus, AlertTriangle } from 'lucide-react';
@@ -34,13 +37,24 @@ const statusLabels: Record<string, string> = {
 };
 
 export default function AdminDashboard() {
+  const { data: session, status } = useSession() || {};
+  const router = useRouter();
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
+  // Separador (sem acesso ao Dashboard) cai direto na tela de pedidos.
+  const perms = (session?.user as any)?.permissions as string[] | undefined;
+  const semDashboard = status === 'authenticated' && !canAccess(perms, 'dashboard');
   useEffect(() => {
-    fetch('/api/admin/dashboard').then(r => r.json()).then(setData).finally(() => setLoading(false));
-  }, []);
+    if (semDashboard) router.replace('/admin/pedidos');
+  }, [semDashboard, router]);
 
+  useEffect(() => {
+    if (semDashboard) return;
+    fetch('/api/admin/dashboard').then(r => r.json()).then(setData).finally(() => setLoading(false));
+  }, [semDashboard]);
+
+  if (semDashboard) return <LoadingSpinner />;
   if (loading) return <LoadingSpinner />;
 
   return (

@@ -133,6 +133,17 @@ export default function AdminUsuariosPage() {
                   <input type="checkbox" checked={form.fullAccess} onChange={e => setForm(f => ({ ...f, fullAccess: e.target.checked }))} className="w-4 h-4 accent-[#CD0301]" />
                   <span className="text-sm font-medium text-[#1A1A1A]">Acesso total (todas as áreas)</span>
                 </label>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  <span className="text-xs text-[#999]">Atalhos:</span>
+                  <button type="button" onClick={() => setForm(f => ({ ...f, fullAccess: false, permissions: ['pedidos'] }))}
+                    className="text-xs font-semibold text-[#CD0301] border border-red-200 rounded-full px-2.5 py-1 hover:bg-red-50">
+                    Separador (só Pedidos)
+                  </button>
+                  <button type="button" onClick={() => setForm(f => ({ ...f, fullAccess: true, permissions: [] }))}
+                    className="text-xs font-semibold text-[#666] border border-gray-200 rounded-full px-2.5 py-1 hover:bg-gray-50">
+                    Acesso total
+                  </button>
+                </div>
               </div>
               {!form.fullAccess && (
                 <div>
