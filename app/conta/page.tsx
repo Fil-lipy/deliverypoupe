@@ -3,9 +3,10 @@
 import { useSession, signOut } from 'next-auth/react';
 import { CustomerHeader } from '@/components/customer-header';
 import { BottomNav } from '@/components/bottom-nav';
+import { CustomerFooter } from '@/components/customer-footer';
 import { useCart } from '@/hooks/use-cart';
 import Link from 'next/link';
-import { User, MapPin, ShoppingBag, Heart, LogOut, ChevronRight } from 'lucide-react';
+import { User, MapPin, ShoppingBag, Heart, LogOut, ChevronRight, Package } from 'lucide-react';
 
 export default function ContaPage() {
   const { data: session } = useSession() || {};
@@ -14,6 +15,7 @@ export default function ContaPage() {
   const initial = userName?.charAt(0)?.toUpperCase() ?? 'U';
 
   const menuItems = [
+    { label: 'Meus pedidos', href: '/conta/pedidos', icon: Package },
     { label: 'Dados pessoais', href: '/conta/dados', icon: User },
     { label: 'Meus endereços', href: '/conta/enderecos', icon: MapPin },
     { label: 'Meus favoritos', href: '/favoritos', icon: Heart },
@@ -49,6 +51,7 @@ export default function ContaPage() {
           </button>
         </div>
       </div>
+      <CustomerFooter />
       <BottomNav cartCount={totalItems} />
     </div>
   );

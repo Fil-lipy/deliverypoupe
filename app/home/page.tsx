@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { useSession } from 'next-auth/react';
 import { CustomerHeader } from '@/components/customer-header';
 import { BottomNav } from '@/components/bottom-nav';
+import { CustomerFooter } from '@/components/customer-footer';
 import { ProductCard } from '@/components/product-card';
 import { LoadingSpinner } from '@/components/loading-spinner';
 import { useCart } from '@/hooks/use-cart';
@@ -193,6 +194,7 @@ export default function HomePage() {
         </section>
       </div>
 
+      <CustomerFooter />
       <BottomNav cartCount={totalItems} />
     </div>
   );

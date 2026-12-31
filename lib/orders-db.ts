@@ -259,3 +259,29 @@ export async function marcarPedidoCancelado(pedidoId: string, totalEstornadoFina
       where id=$1 and status not in ('retirado','cancelado')`,
     [pedidoId, totalEstornadoFinal.toFixed(2), estornado]);
 }
+
+// ---------- Alerta "me avise quando chegar" ----------
+export async function criarAlertaEstoque(a: {
+  ean: string; nome?: string | null; clienteRef?: string | null; email?: string | null; celular?: string | null;
+}) {
+  await db().query(
+    `insert into public.delivery_estoque_alertas (ean, produto_nome, cliente_ref, email, celular)
+     values ($1,$2,$3,$4,$5) on conflict do nothing`,
+    [a.ean, a.nome ?? null, a.clienteRef ?? null, a.email ?? null, a.celular ?? null]);
+}
+
+// ---------- Pedidos do cliente (acompanhamento) ----------
+export async function listarPedidosCliente(clienteRef: string) {
+  const r = await db().query(
+    `select p.id, p.ref, p.status, p.total::float8 as total, p.total_estornado::float8 as total_estornado,
+            p.pagamento_status, p.codigo_retirada, p.created_at, p.a7_orcamento_codigo,
+            coalesce(json_agg(json_build_object(
+              'produto_nome', i.produto_nome, 'qtd', i.qtd, 'preco_total', i.preco_total::float8, 'status', i.status
+            ) order by i.created_at) filter (where i.id is not null), '[]') as itens
+       from public.delivery_pedidos p
+       left join public.delivery_pedido_itens i on i.pedido_id = p.id
+      where p.cliente_ref = $1
+      group by p.id order by p.created_at desc limit 50`,
+    [clienteRef]);
+  return r.rows;
+}

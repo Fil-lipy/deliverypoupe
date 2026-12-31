@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useSession } from 'next-auth/react';
-import { ShoppingCart, Plus, Minus, Pill, Sparkles, Bath, Baby, Dumbbell, ShoppingBag, Home, Package, FileWarning } from 'lucide-react';
+import { ShoppingCart, Plus, Minus, Pill, Sparkles, Bath, Baby, Dumbbell, ShoppingBag, Home, Package, FileWarning, Bell, Check } from 'lucide-react';
 import { PriceDisplay } from './price-display';
 import { FavoriteButton } from './favorite-button';
 import { toast } from 'sonner';
@@ -33,6 +33,8 @@ export function ProductCard({ product, cartQuantity = 0, onAddToCart, onUpdateQu
   const [loading, setLoading] = useState(false);
   const [qty, setQty] = useState(cartQuantity);
   const [imgError, setImgError] = useState(false);
+  const [alerted, setAlerted] = useState(false);
+  const [alertLoading, setAlertLoading] = useState(false);
   const categorySlug = product?.category?.slug ?? 'outros';
   const IconComp = categoryIcons[categorySlug] ?? Package;
   const showImage = Boolean(product?.imageUrl) && !imgError;
@@ -54,6 +56,19 @@ export function ProductCard({ product, cartQuantity = 0, onAddToCart, onUpdateQu
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleAlert = async () => {
+    setAlertLoading(true);
+    try {
+      const r = await fetch('/api/estoque-alerta', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ean: product?.barcode, nome: product?.name }),
+      });
+      if (r.ok) { setAlerted(true); toast.success('Pronto! Avisaremos quando chegar.'); }
+      else toast.error('Entre na sua conta para ser avisado.');
+    } catch { toast.error('Erro. Tente de novo.'); }
+    finally { setAlertLoading(false); }
   };
 
   const handleQtyChange = async (newQty: number) => {
@@ -124,12 +139,17 @@ export function ProductCard({ product, cartQuantity = 0, onAddToCart, onUpdateQu
         </div>
         <div className="mt-2">
           {outOfStock ? (
-            <button
-              disabled
-              className="w-full bg-gray-200 text-gray-500 py-2 rounded-lg text-sm font-semibold flex items-center justify-center gap-1.5 cursor-not-allowed"
-            >
-              Esgotado
-            </button>
+            !product?.barcode ? (
+              <button disabled className="w-full bg-gray-200 text-gray-500 py-2 rounded-lg text-sm font-semibold flex items-center justify-center gap-1.5 cursor-not-allowed">Esgotado</button>
+            ) : alerted ? (
+              <button disabled className="w-full bg-emerald-50 text-emerald-700 py-2 rounded-lg text-sm font-semibold flex items-center justify-center gap-1.5"><Check size={15} /> Avisaremos você</button>
+            ) : isGuest ? (
+              <Link href="/login" className="w-full border border-[#CD0301] text-[#CD0301] py-2 rounded-lg text-sm font-semibold flex items-center justify-center gap-1.5 hover:bg-red-50"><Bell size={15} /> Avise quando chegar</Link>
+            ) : (
+              <button onClick={handleAlert} disabled={alertLoading} className="w-full border border-[#CD0301] text-[#CD0301] py-2 rounded-lg text-sm font-semibold flex items-center justify-center gap-1.5 hover:bg-red-50 disabled:opacity-50">
+                <Bell size={15} /> {alertLoading ? 'Enviando...' : 'Me avise quando chegar'}
+              </button>
+            )
           ) : isGuest ? (
             <Link
               href="/login"
