@@ -2,7 +2,7 @@ import { Inter } from 'next/font/google';
 import './globals.css';
 import { Providers } from './providers';
 import { AnalyticsScripts } from '@/components/analytics-scripts';
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 
 export const dynamic = 'force-dynamic';
 
@@ -21,13 +21,22 @@ export const metadata: Metadata = {
     description: 'Catálogo digital da Poupefarma. Monte seu carrinho e finalize pelo WhatsApp.',
     images: ['/og-image.png'],
   },
+  manifest: '/manifest.webmanifest',
+  appleWebApp: { capable: true, statusBarStyle: 'default', title: 'Poupefarma' },
+};
+
+// Mobile-first: cor da barra do navegador + viewport-fit=cover (habilita safe-area em celulares com notch/home indicator).
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
+  themeColor: '#CD0301',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="pt-BR" suppressHydrationWarning>
       <head>
-        <script src="https://apps.abacus.ai/chatllm/appllm-lib.js" />
         {/* Google Tag Manager */}
         <script
           dangerouslySetInnerHTML={{

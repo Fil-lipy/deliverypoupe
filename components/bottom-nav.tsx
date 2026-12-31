@@ -15,7 +15,10 @@ export function BottomNav({ cartCount = 0 }: { cartCount?: number }) {
   ];
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-100 flex justify-around py-2 z-50 md:hidden">
+    <nav
+      className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-100 flex justify-around pt-2 z-50 md:hidden"
+      style={{ paddingBottom: 'calc(0.5rem + env(safe-area-inset-bottom))' }}
+    >
       {items.map((item) => {
         const active = pathname === item.href || pathname?.startsWith(item.href + '/');
         return (
