@@ -8,7 +8,7 @@ import { ProductCard } from '@/components/product-card';
 import { LoadingSpinner } from '@/components/loading-spinner';
 import { useCart } from '@/hooks/use-cart';
 import Link from 'next/link';
-import { Pill, Sparkles, Bath, Baby, Dumbbell, ShoppingBag, Home, Package, Tag, ArrowRight } from 'lucide-react';
+import { Pill, Sparkles, Bath, Baby, Dumbbell, ShoppingBag, Home, Package, Tag, ArrowRight, Clock, Stethoscope, QrCode } from 'lucide-react';
 import { gtmViewItemList } from '@/lib/gtm';
 
 const categoryIcons: Record<string, any> = {
@@ -79,13 +79,24 @@ export default function HomePage() {
     <div className="min-h-screen bg-white pb-20 md:pb-8">
       <CustomerHeader cartCount={totalItems} userName={userName} />
 
-      {/* Hero Banner */}
-      <div className="bg-[#CD0301] text-white px-4 py-8 md:py-12">
-        <div className="max-w-5xl mx-auto">
-          <h1 className="text-2xl md:text-3xl font-bold mb-2">Olá, {userName || 'visitante'}!</h1>
-          <p className="text-sm md:text-base opacity-90 mb-4">O que você precisa hoje? Encontre medicamentos, higiene, beleza e muito mais.</p>
-          <Link href="/ofertas" className="inline-flex items-center gap-2 bg-[#FFBC00] text-black px-6 py-3 rounded-lg font-semibold hover:bg-[#e6a900] transition text-sm">
-            <Tag size={18} /> Ver ofertas
+      {/* Faixa de confiança (direção "Confiança Clínica") */}
+      <div className="border-b border-gray-100 bg-[#FAFAFA]">
+        <div className="max-w-5xl mx-auto px-4 py-2.5 flex items-center justify-between gap-2 text-[11px] md:text-sm text-[#444444]">
+          <span className="flex items-center gap-1.5"><Clock size={15} className="text-[#CD0301]" /> Retire em ~30 min</span>
+          <span className="flex items-center gap-1.5"><Stethoscope size={15} className="text-[#CD0301]" /> Farmacêutico</span>
+          <span className="flex items-center gap-1.5"><QrCode size={15} className="text-[#CD0301]" /> Pague no Pix</span>
+        </div>
+      </div>
+
+      {/* Hero limpo: branco, vermelho só como acento */}
+      <div className="max-w-5xl mx-auto px-4 pt-5 pb-1">
+        <div className="flex items-end justify-between gap-3">
+          <div>
+            <h1 className="text-2xl md:text-3xl font-bold text-[#1A1A1A]">Olá, {userName || 'visitante'}!</h1>
+            <p className="text-sm text-[#666666] mt-1">Medicamentos, higiene e beleza com retirada rápida na loja.</p>
+          </div>
+          <Link href="/ofertas" className="hidden sm:inline-flex items-center gap-1.5 text-[#CD0301] text-sm font-semibold hover:underline shrink-0">
+            <Tag size={16} /> Ver ofertas
           </Link>
         </div>
       </div>
@@ -121,8 +132,8 @@ export default function HomePage() {
             {(categories ?? []).map((cat: any) => {
               const IconComp = categoryIcons[cat?.slug] ?? Package;
               return (
-                <Link key={cat?.id} href={`/categoria/${cat?.slug}`} className="flex flex-col items-center gap-1.5 p-3 bg-[#F8F8F8] rounded-xl hover:bg-gray-100 transition">
-                  <IconComp size={24} className="text-[#CD0301]" />
+                <Link key={cat?.id} href={`/categoria/${cat?.slug}`} className="flex flex-col items-center gap-1.5 p-3 bg-white border border-gray-100 rounded-xl hover:border-[#CD0301]/30 hover:bg-[#FFF8F8] transition">
+                  <IconComp size={24} className="text-[#CD0301]" strokeWidth={1.75} />
                   <span className="text-[11px] font-medium text-[#1A1A1A] text-center leading-tight">{cat?.name}</span>
                 </Link>
               );
