@@ -75,6 +75,13 @@ export async function GET() {
       coupons_enabled,
       delivery_fee_enabled,
       min_order_value,
+      legal: {
+        cnpj: (loja as any).cnpj ?? '',
+        farmaceutico_rt: (loja as any).farmaceutico_rt ?? '',
+        crf: (loja as any).crf ?? '',
+        sac: (loja as any).sac ?? '',
+        email: (loja as any).email ?? '',
+      },
     });
   } catch (e: any) {
     console.error(e);

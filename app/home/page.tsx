@@ -5,11 +5,12 @@ import { useSession } from 'next-auth/react';
 import { CustomerHeader } from '@/components/customer-header';
 import { BottomNav } from '@/components/bottom-nav';
 import { CustomerFooter } from '@/components/customer-footer';
+import { HeroCarousel } from '@/components/hero-carousel';
 import { ProductCard } from '@/components/product-card';
 import { LoadingSpinner } from '@/components/loading-spinner';
 import { useCart } from '@/hooks/use-cart';
 import Link from 'next/link';
-import { Pill, Sparkles, Bath, Baby, Dumbbell, ShoppingBag, Home, Package, Tag, ArrowRight, Clock, Stethoscope, QrCode } from 'lucide-react';
+import { Pill, Sparkles, Bath, Baby, Dumbbell, ShoppingBag, Home, Package, Tag, ArrowRight, Clock, Stethoscope, QrCode, Grid3X3, Heart } from 'lucide-react';
 import { gtmViewItemList } from '@/lib/gtm';
 
 const categoryIcons: Record<string, any> = {
@@ -103,28 +104,25 @@ export default function HomePage() {
       </div>
 
       <div className="max-w-5xl mx-auto px-4">
-        {/* Custom hero banners */}
-        {heroBanners.length > 0 && (
-          <section className="pt-4">
-            <div className="flex gap-3 overflow-x-auto scrollbar-hide pb-1 -mx-4 px-4">
-              {heroBanners.map((b: any) => {
-                const inner = (
-                  <div className="relative min-w-[280px] md:min-w-[360px] h-32 rounded-xl overflow-hidden flex items-center px-5 flex-shrink-0" style={{ backgroundColor: b.bgColor, color: b.textColor }}>
-                    {b.imageUrl && (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={b.imageUrl} alt={b.title} className="absolute inset-0 w-full h-full object-cover" />
-                    )}
-                    <div className="relative z-10">
-                      <p className="font-bold text-lg leading-tight">{b.title}</p>
-                      {b.subtitle && <p className="text-sm opacity-90 mt-0.5">{b.subtitle}</p>}
-                    </div>
-                  </div>
-                );
-                return b.linkUrl ? <Link key={b.id} href={b.linkUrl}>{inner}</Link> : <div key={b.id}>{inner}</div>;
-              })}
-            </div>
-          </section>
-        )}
+        {/* Carrossel de banners (ou slide padrão da operação) */}
+        <HeroCarousel banners={heroBanners} />
+
+        {/* Acesso rápido */}
+        <section className="pt-5">
+          <div className="grid grid-cols-4 gap-2.5">
+            {[
+              { href: '/ofertas', label: 'Ofertas', icon: Tag },
+              { href: '/categorias', label: 'Categorias', icon: Grid3X3 },
+              { href: '/conta/pedidos', label: 'Meus pedidos', icon: Package },
+              { href: '/favoritos', label: 'Favoritos', icon: Heart },
+            ].map((q) => (
+              <Link key={q.href} href={q.href} className="flex flex-col items-center gap-1.5 py-2.5 rounded-xl border border-gray-100 hover:border-[#CD0301]/30 hover:bg-[#FFF8F8] transition">
+                <q.icon size={20} className="text-[#CD0301]" strokeWidth={1.75} />
+                <span className="text-[11px] font-medium text-[#1A1A1A]">{q.label}</span>
+              </Link>
+            ))}
+          </div>
+        </section>
 
         {/* Categories Grid */}
         <section className="py-6">

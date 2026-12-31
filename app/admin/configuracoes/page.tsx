@@ -2,7 +2,10 @@
 
 import { useState, useEffect } from 'react';
 import { LoadingSpinner } from '@/components/loading-spinner';
-import { Settings, Database, Store, Phone, MapPin, Clock, ShoppingBag, Check } from 'lucide-react';
+import { Settings, Database, Store, Phone, MapPin, Clock, ShoppingBag, Check, FileText } from 'lucide-react';
+
+type Legal = { cnpj: string; farmaceutico_rt: string; crf: string; sac: string; email: string };
+const emptyLegal: Legal = { cnpj: '', farmaceutico_rt: '', crf: '', sac: '', email: '' };
 
 export default function AdminConfiguracoesPage() {
   const [settings, setSettings] = useState<Record<string, string>>({});
@@ -13,6 +16,11 @@ export default function AdminConfiguracoesPage() {
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState<{ tipo: 'ok' | 'erro'; texto: string } | null>(null);
 
+  // Dados legais (rodapé), por loja
+  const [legal, setLegal] = useState<Legal>(emptyLegal);
+  const [savingLegal, setSavingLegal] = useState(false);
+  const [legalMsg, setLegalMsg] = useState<{ tipo: 'ok' | 'erro'; texto: string } | null>(null);
+
   useEffect(() => {
     Promise.all([
       fetch('/api/admin/settings').then(r => r.json()).catch(() => ({})),
@@ -20,8 +28,28 @@ export default function AdminConfiguracoesPage() {
     ]).then(([loja, cfg]) => {
       setSettings(loja ?? {});
       setMinOrder(String(cfg?.min_order_value ?? '0'));
+      setLegal({ ...emptyLegal, ...(cfg?.legal ?? {}) });
     }).finally(() => setLoading(false));
   }, []);
+
+  async function salvarLegal() {
+    setSavingLegal(true);
+    setLegalMsg(null);
+    try {
+      const r = await fetch('/api/admin/app-config', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ legal }),
+      });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j?.error || 'Falha ao salvar.');
+      setLegalMsg({ tipo: 'ok', texto: 'Dados legais salvos!' });
+    } catch (e) {
+      setLegalMsg({ tipo: 'erro', texto: e instanceof Error ? e.message : 'Falha ao salvar.' });
+    } finally {
+      setSavingLegal(false);
+    }
+  }
 
   async function salvarMinimo() {
     setSaving(true);
@@ -90,6 +118,49 @@ export default function AdminConfiguracoesPage() {
         {msg && (
           <p className={`mt-2 text-sm flex items-center gap-1.5 ${msg.tipo === 'ok' ? 'text-emerald-700' : 'text-red-600'}`}>
             {msg.tipo === 'ok' && <Check size={15} />}{msg.texto}
+          </p>
+        )}
+      </div>
+
+      {/* --- Dados legais (rodapé), editáveis por loja --- */}
+      <div className="bg-white rounded-xl p-6 shadow-sm max-w-lg mb-6">
+        <div className="flex items-center gap-2 mb-1">
+          <FileText size={20} className="text-[#CD0301]" />
+          <h2 className="text-lg font-bold">Dados legais (rodapé)</h2>
+        </div>
+        <p className="text-xs text-[#666666] mb-4">Aparecem no rodapé do site. Cada campo só é exibido quando preenchido.</p>
+        <div className="space-y-3">
+          <div>
+            <label className="text-sm font-medium text-[#666666]">CNPJ</label>
+            <input value={legal.cnpj} onChange={e => { setLegal(l => ({ ...l, cnpj: e.target.value })); setLegalMsg(null); }} placeholder="00.000.000/0005-24" className="mt-1 w-full px-3 py-2.5 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#CD0301]" />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="text-sm font-medium text-[#666666]">Farmacêutico(a) responsável</label>
+              <input value={legal.farmaceutico_rt} onChange={e => { setLegal(l => ({ ...l, farmaceutico_rt: e.target.value })); setLegalMsg(null); }} placeholder="Nome completo" className="mt-1 w-full px-3 py-2.5 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#CD0301]" />
+            </div>
+            <div>
+              <label className="text-sm font-medium text-[#666666]">CRF</label>
+              <input value={legal.crf} onChange={e => { setLegal(l => ({ ...l, crf: e.target.value })); setLegalMsg(null); }} placeholder="CRF-PA 0000" className="mt-1 w-full px-3 py-2.5 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#CD0301]" />
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="text-sm font-medium text-[#666666]">SAC (telefone)</label>
+              <input value={legal.sac} onChange={e => { setLegal(l => ({ ...l, sac: e.target.value })); setLegalMsg(null); }} placeholder="(94) 0000-0000" className="mt-1 w-full px-3 py-2.5 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#CD0301]" />
+            </div>
+            <div>
+              <label className="text-sm font-medium text-[#666666]">E-mail de contato</label>
+              <input value={legal.email} onChange={e => { setLegal(l => ({ ...l, email: e.target.value })); setLegalMsg(null); }} placeholder="contato@poupefarma.com" className="mt-1 w-full px-3 py-2.5 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#CD0301]" />
+            </div>
+          </div>
+        </div>
+        <button onClick={salvarLegal} disabled={savingLegal} className="mt-4 rounded-lg bg-[#CD0301] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#B00301] disabled:opacity-60">
+          {savingLegal ? 'Salvando…' : 'Salvar dados legais'}
+        </button>
+        {legalMsg && (
+          <p className={`mt-2 text-sm flex items-center gap-1.5 ${legalMsg.tipo === 'ok' ? 'text-emerald-700' : 'text-red-600'}`}>
+            {legalMsg.tipo === 'ok' && <Check size={15} />}{legalMsg.texto}
           </p>
         )}
       </div>

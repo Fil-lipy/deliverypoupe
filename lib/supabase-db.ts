@@ -726,6 +726,18 @@ export async function getDeliveryLoja() {
   return (res.rows[0] as SupabaseLoja) ?? null;
 }
 
+/** Atualiza os dados legais (rodapé) da loja de delivery ativa. */
+export async function updateDeliveryLojaLegal(fields: {
+  cnpj?: string | null; farmaceutico_rt?: string | null; crf?: string | null; sac?: string | null; email?: string | null;
+}) {
+  await supabaseQuery(
+    `UPDATE delivery_lojas
+        SET cnpj = $1, farmaceutico_rt = $2, crf = $3, sac = $4, email = $5
+      WHERE ativo_delivery = true`,
+    [fields.cnpj ?? null, fields.farmaceutico_rt ?? null, fields.crf ?? null, fields.sac ?? null, fields.email ?? null],
+  );
+}
+
 // Helper: mapear produto Supabase para formato da API do app (nome/categoria do ecommerce)
 export function mapProductToAPI(p: SupabaseProduct) {
   const effectiveFinal = effectiveFinalPrice(p);
