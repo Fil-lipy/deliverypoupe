@@ -363,7 +363,12 @@ export interface SupabaseLoja {
 // ----- Queries -----
 
 /** Buscar produtos da loja 03 com filtros */
-type ProductFilterOpts = { q?: string; categoryId?: string; subId?: string; detId?: string; promo?: boolean };
+type ProductFilterOpts = {
+  q?: string; categoryId?: string; subId?: string; detId?: string; promo?: boolean;
+  priceMin?: number; priceMax?: number; brand?: string; receita?: 'com' | 'sem'; eans?: string[];
+};
+
+const RECEITA_CLASSES = "('RX','CONTROLADO','ANTICONCEPCIONAL')";
 
 /** Constrói o WHERE (com overrides de classificação) compartilhado pelas consultas de produtos. */
 function buildProductFilters(opts: ProductFilterOpts): { where: string; params: any[] } {
@@ -431,15 +436,29 @@ function buildProductFilters(opts: ProductFilterOpts): { where: string; params: 
     }
   }
 
+  // --- Filtros adicionais (barra de filtros do catálogo) ---
+  if (opts.priceMin != null && Number.isFinite(opts.priceMin)) {
+    conditions.push(`COALESCE(precovendafinal, precovenda) >= $${paramIdx}`); params.push(opts.priceMin); paramIdx += 1;
+  }
+  if (opts.priceMax != null && Number.isFinite(opts.priceMax)) {
+    conditions.push(`COALESCE(precovendafinal, precovenda) <= $${paramIdx}`); params.push(opts.priceMax); paramIdx += 1;
+  }
+  if (opts.brand) {
+    conditions.push(`fabricantenome ILIKE $${paramIdx}`); params.push(opts.brand); paramIdx += 1;
+  }
+  if (opts.receita === 'sem') {
+    conditions.push(`(classe IS NULL OR classe NOT IN ${RECEITA_CLASSES})`);
+  } else if (opts.receita === 'com') {
+    conditions.push(`classe IN ${RECEITA_CLASSES}`);
+  }
+  if (opts.eans && opts.eans.length) {
+    conditions.push(`codigobarras = ANY($${paramIdx}::text[])`); params.push(opts.eans); paramIdx += 1;
+  }
+
   return { where: conditions.join(' AND '), params };
 }
 
-export async function queryProducts(opts: {
-  q?: string;
-  categoryId?: string;
-  subId?: string;
-  detId?: string;
-  promo?: boolean;
+export async function queryProducts(opts: ProductFilterOpts & {
   sort?: string;
   page?: number;
   limit?: number;
@@ -471,6 +490,30 @@ export async function queryProducts(opts: {
   return {
     products: dataRes.rows as SupabaseProduct[],
     total: countRes.rows[0]?.total ?? 0,
+  };
+}
+
+/** Facetas (marcas e faixa de preço) do contexto atual, para montar a barra de filtros. */
+export async function productFacets(opts: ProductFilterOpts): Promise<{ brands: { name: string; count: number }[]; priceMin: number; priceMax: number }> {
+  await primeOverrides();
+  const { where, params } = buildProductFilters(opts);
+  const [brandsRes, priceRes] = await Promise.all([
+    supabaseQuery(
+      `SELECT fabricantenome AS name, COUNT(*)::int AS count FROM cached_products
+        WHERE ${where} AND fabricantenome IS NOT NULL AND fabricantenome <> ''
+        GROUP BY fabricantenome ORDER BY count DESC LIMIT 30`,
+      params,
+    ),
+    supabaseQuery(
+      `SELECT MIN(COALESCE(precovendafinal, precovenda))::float8 AS mn, MAX(COALESCE(precovendafinal, precovenda))::float8 AS mx
+         FROM cached_products WHERE ${where}`,
+      params,
+    ),
+  ]);
+  return {
+    brands: brandsRes.rows as { name: string; count: number }[],
+    priceMin: Math.floor(priceRes.rows[0]?.mn ?? 0),
+    priceMax: Math.ceil(priceRes.rows[0]?.mx ?? 0),
   };
 }
 

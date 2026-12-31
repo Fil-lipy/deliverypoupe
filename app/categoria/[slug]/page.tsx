@@ -8,6 +8,7 @@ import { ProductCard } from '@/components/product-card';
 import { LoadingSpinner } from '@/components/loading-spinner';
 import { EmptyState } from '@/components/empty-state';
 import { useCart } from '@/hooks/use-cart';
+import { CatalogFilters, defaultFilters, filtersToParams, type Filters } from '@/components/catalog-filters';
 import { gtmViewItemList } from '@/lib/gtm';
 
 export default function CategoryPage({ params }: { params: { slug: string } }) {
@@ -20,6 +21,7 @@ export default function CategoryPage({ params }: { params: { slug: string } }) {
   const [activeDet, setActiveDet] = useState<string>('');
   const [loading, setLoading] = useState(true);
   const [loadingProducts, setLoadingProducts] = useState(false);
+  const [filters, setFilters] = useState<Filters>(defaultFilters);
 
   // Carrega a categoria (nome + subcategorias)
   useEffect(() => {
@@ -50,6 +52,7 @@ export default function CategoryPage({ params }: { params: { slug: string } }) {
     const qs = new URLSearchParams({ categoryId: params.slug, limit: '60' });
     if (activeSub) qs.set('subId', activeSub);
     if (activeSub && activeDet) qs.set('detId', activeDet);
+    filtersToParams(filters, qs);
     fetch(`/api/products?${qs.toString()}`)
       .then((r) => r.json())
       .then((d) => {
@@ -65,7 +68,7 @@ export default function CategoryPage({ params }: { params: { slug: string } }) {
     return () => {
       active = false;
     };
-  }, [params.slug, activeSub, activeDet]);
+  }, [params.slug, activeSub, activeDet, filters]);
 
   // Detalhes da subcategoria ativa
   const activeSubObj = subcategories.find((s: any) => s?.slug === activeSub);
@@ -135,6 +138,8 @@ export default function CategoryPage({ params }: { params: { slug: string } }) {
             ))}
           </div>
         )}
+
+        <CatalogFilters facetContext={{ categoryId: params.slug }} value={filters} onChange={(patch) => setFilters(f => ({ ...f, ...patch }))} />
 
         {loading || loadingProducts ? (
           <LoadingSpinner />

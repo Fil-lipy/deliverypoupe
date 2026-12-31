@@ -156,6 +156,16 @@ export async function getA7ProductByEan(ean: string): Promise<ApiProduct | null>
   return r.rows[0] ? mapRow(r.rows[0]) : null;
 }
 
+/** Todos os EANs com estoque vivo no A7 (usado pelo filtro "só em estoque" no modo híbrido). */
+let _inStockCache: { at: number; eans: string[] } | null = null;
+export async function a7InStockEans(): Promise<string[]> {
+  if (_inStockCache && Date.now() - _inStockCache.at < 60_000) return _inStockCache.eans;
+  const r = await db().query(`select distinct o_codigobarras as ean from ${T} where ${BASE_WHERE}`);
+  const eans = r.rows.map((x: any) => String(x.ean)).filter(Boolean);
+  _inStockCache = { at: Date.now(), eans };
+  return eans;
+}
+
 export interface A7Live { stock: number; price: number; promoPrice: number | null }
 
 /** Estoque/preço AO VIVO do A7 para uma lista de EANs (modo híbrido). Pega a embalagem de maior estoque. */
