@@ -8,7 +8,7 @@ import { PriceDisplay } from '@/components/price-display';
 import { ProductCard } from '@/components/product-card';
 import { LoadingSpinner } from '@/components/loading-spinner';
 import { useCart } from '@/hooks/use-cart';
-import { ShoppingCart, Plus, Minus, Info, ArrowLeft, Pill, Sparkles, Bath, Baby, Dumbbell, ShoppingBag, Home, Package, FileWarning, Lock } from 'lucide-react';
+import { ShoppingCart, Plus, Minus, Info, ArrowLeft, Pill, Sparkles, Bath, Baby, Dumbbell, ShoppingBag, Home, Package, FileWarning } from 'lucide-react';
 import Link from 'next/link';
 import { toast } from 'sonner';
 import { FavoriteButton } from '@/components/favorite-button';
@@ -144,17 +144,7 @@ export default function ProductDetailPage({ params }: { params: { id: string } }
         <p className="text-sm text-[#666666] mb-1">{product?.brand}</p>
         <p className="text-sm text-[#666666] mb-4">{product?.presentation}</p>
 
-        {isGuest ? (
-          <div className="bg-[#FFF6E5] border border-[#FFE0A3] rounded-xl p-4 flex items-center gap-3">
-            <Lock size={20} className="text-[#B57A00] flex-shrink-0" />
-            <div>
-              <p className="text-sm font-semibold text-[#B57A00]">Faça login para ver o preço</p>
-              <p className="text-xs text-[#8A6400]">Os preços são exclusivos para clientes cadastrados.</p>
-            </div>
-          </div>
-        ) : (
-          <PriceDisplay price={product?.price ?? 0} promoPrice={product?.promoPrice} size="lg" />
-        )}
+        <PriceDisplay price={product?.price ?? 0} promoPrice={product?.promoPrice} size="lg" />
 
         {/* Prescription warning */}
         {product?.requiresPrescription && (
@@ -172,22 +162,17 @@ export default function ProductDetailPage({ params }: { params: { id: string } }
 
         {/* Add to Cart */}
         <div className="mt-6">
-          {isGuest ? (
-            <div className="flex flex-col gap-2">
-              <Link href="/cadastro" className="w-full bg-[#CD0301] text-white py-4 rounded-xl text-base font-semibold hover:bg-[#b00201] transition flex items-center justify-center gap-2 h-[52px]">
-                Cadastre-se para comprar
-              </Link>
-              <Link href="/login" className="w-full text-center text-sm text-[#CD0301] font-semibold hover:underline">
-                Já tem conta? Entrar
-              </Link>
-            </div>
-          ) : outOfStock ? (
+          {outOfStock ? (
             <button
               disabled
               className="w-full bg-gray-200 text-gray-500 py-4 rounded-xl text-base font-semibold flex items-center justify-center gap-2 cursor-not-allowed h-[52px]"
             >
               Produto esgotado
             </button>
+          ) : isGuest ? (
+            <Link href="/login" className="w-full bg-[#CD0301] text-white py-4 rounded-xl text-base font-semibold hover:bg-[#b00201] transition flex items-center justify-center gap-2 h-[52px]">
+              <ShoppingCart size={20} /> Entrar para comprar
+            </Link>
           ) : qty > 0 ? (
             <div className="flex items-center justify-center gap-4 bg-[#F8F8F8] rounded-xl py-3">
               <button onClick={() => handleQtyChange(qty - 1)} disabled={actionLoading} className="w-12 h-12 flex items-center justify-center rounded-full bg-white shadow-sm text-[#CD0301] hover:bg-red-50 transition disabled:opacity-50">

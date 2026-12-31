@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useSession } from 'next-auth/react';
-import { ShoppingCart, Plus, Minus, Pill, Sparkles, Bath, Baby, Dumbbell, ShoppingBag, Home, Package, FileWarning, Lock } from 'lucide-react';
+import { ShoppingCart, Plus, Minus, Pill, Sparkles, Bath, Baby, Dumbbell, ShoppingBag, Home, Package, FileWarning } from 'lucide-react';
 import { PriceDisplay } from './price-display';
 import { FavoriteButton } from './favorite-button';
 import { toast } from 'sonner';
@@ -118,17 +118,7 @@ export function ProductCard({ product, cartQuantity = 0, onAddToCart, onUpdateQu
           </h3>
         </Link>
         <p className="text-xs text-[#666666] mt-0.5">{product?.brand ?? ''}</p>
-        {isGuest ? (
-          <div className="mt-auto pt-2">
-            <Link href="/login" className="w-full bg-[#FFF6E5] text-[#B57A00] py-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 hover:bg-[#FFEFCC] transition">
-              <Lock size={14} /> Entre para ver o preço
-            </Link>
-            <Link href="/cadastro" className="mt-2 w-full bg-[#CD0301] text-white py-2 rounded-lg text-sm font-semibold flex items-center justify-center gap-1.5 hover:bg-[#b00201] transition">
-              Cadastre-se para comprar
-            </Link>
-          </div>
-        ) : (
-        <>
+        {/* Preço visível para todos (visitante incluso). Login só é exigido para comprar. */}
         <div className="mt-auto pt-2">
           <PriceDisplay price={product?.price ?? 0} promoPrice={product?.promoPrice} size="sm" />
         </div>
@@ -140,6 +130,13 @@ export function ProductCard({ product, cartQuantity = 0, onAddToCart, onUpdateQu
             >
               Esgotado
             </button>
+          ) : isGuest ? (
+            <Link
+              href="/login"
+              className="w-full bg-[#CD0301] text-white py-2 rounded-lg text-sm font-semibold hover:bg-[#b00201] transition flex items-center justify-center gap-1.5"
+            >
+              <ShoppingCart size={16} /> Entrar para comprar
+            </Link>
           ) : qty > 0 ? (
             <div className="flex items-center justify-between bg-[#F8F8F8] rounded-lg px-2 py-1">
               <button
@@ -170,8 +167,6 @@ export function ProductCard({ product, cartQuantity = 0, onAddToCart, onUpdateQu
             </button>
           )}
         </div>
-        </>
-        )}
       </div>
     </div>
   );
